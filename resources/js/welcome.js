@@ -138,6 +138,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             window._currentPlayer = new window.VideoPlayer(container, {
                                 url: playerUrl,
                                 type: cam.type,
+                                pingUrl: cam.ping_url || null,
                                 muted: true,
                                 autoplay: true,
                             });
@@ -257,6 +258,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 col.className = 'bg-gray-900 rounded-xl cursor-pointer shrink-0 snap-start transition-all duration-200 hover:-translate-y-0.5';
                 col.style.boxShadow = '0 4px 6px -1px rgba(0,0,0,0.1)';
                 col.setAttribute('data-cam-id', cam.id);
+                col.setAttribute('data-camera-id', cam.id);
+                if (cam.ping_url) col.setAttribute('data-camera-ping', cam.ping_url);
 
                 var preview = document.createElement('div');
                 preview.className = 'aspect-video flex items-center justify-center relative overflow-hidden rounded-t-xl';
@@ -274,6 +277,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 info.className = 'px-3 py-3 flex items-center justify-between';
                 info.innerHTML =
                     '<span class="text-sm font-medium text-gray-200 truncate">' + cam.name + '</span>' +
+                    (cam.ping_url ? '<span data-ping-indicator class="text-[10px] font-mono text-green-400 shrink-0 ml-2"></span>' : '') +
                     (cam.kecamatan ? '<span class="text-xs text-gray-500 shrink-0 ml-2">' + cam.kecamatan + '</span>' : '');
                 col.appendChild(info);
 
@@ -283,6 +287,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             var w = cardWidth();
             cards.forEach(function (c) { c.style.width = w; });
+            if (window.CameraHealth) window.CameraHealth.checkAll(grid, true);
 
             grid.addEventListener('click', function (e) {
                 var card = e.target.closest('[data-cam-id]');

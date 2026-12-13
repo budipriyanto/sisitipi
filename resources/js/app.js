@@ -1,13 +1,29 @@
 import { VideoPlayer } from './video-player';
 import { Recorder } from './recorder';
+import CameraHealth from './camera-health';
 
 window.VideoPlayer = VideoPlayer;
 window.Recorder = Recorder;
+window.CameraHealth = CameraHealth;
+
+async function readError(res) {
+    const text = await res.text();
+    try {
+        const json = JSON.parse(text);
+        if (json.errors) {
+            const first = Object.values(json.errors)[0];
+            if (Array.isArray(first) && first.length) return first[0];
+        }
+        return json.message || text;
+    } catch (e) {
+        return text;
+    }
+}
 
 window.api = {
     async get(url) {
         const res = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
-        if (!res.ok) throw new Error(await res.text());
+        if (!res.ok) throw new Error(await readError(res));
         return res.json();
     },
     async post(url, data) {
@@ -22,7 +38,7 @@ window.api = {
             credentials: 'same-origin',
             body: JSON.stringify(data),
         });
-        if (!res.ok) throw new Error(await res.text());
+        if (!res.ok) throw new Error(await readError(res));
         return res.json();
     },
     async put(url, data) {
@@ -37,7 +53,7 @@ window.api = {
             credentials: 'same-origin',
             body: JSON.stringify(data),
         });
-        if (!res.ok) throw new Error(await res.text());
+        if (!res.ok) throw new Error(await readError(res));
         return res.json();
     },
     async del(url) {
@@ -47,7 +63,7 @@ window.api = {
             headers: { Accept: 'application/json', 'X-CSRF-TOKEN': token },
             credentials: 'same-origin',
         });
-        if (!res.ok) throw new Error(await res.text());
+        if (!res.ok) throw new Error(await readError(res));
         return res.json();
     },
 };
@@ -82,9 +98,27 @@ if ('serviceWorker' in navigator) {
 
 window.__players = [];
 
+var alertRegistry = new Map();
+
+function alertCameraKey(detail) {
+    return detail.cameraId || ((detail.name || '') + '|' + (detail.location || ''));
+}
+
+function clearAlertsForDetail(detail) {
+    var cameraKey = alertCameraKey(detail || {});
+    if (!cameraKey) return;
+    alertRegistry.forEach(function (el, key) {
+        if (key.slice(-(cameraKey.length + 2)) !== '::' + cameraKey) return;
+        if (el && el.parentElement) el.parentElement.removeChild(el);
+        alertRegistry.delete(key);
+    });
+}
+
 window.destroyAllPlayers = function () {
     window.__players.forEach(function (p) { p.destroy(); });
     window.__players = [];
+    alertRegistry.forEach(function (el) { if (el && el.parentElement) el.parentElement.removeChild(el); });
+    alertRegistry.clear();
 };
 
 function initPlayer(el) {
@@ -96,6 +130,8 @@ function initPlayer(el) {
     var name = el.dataset.cameraName || '';
     var location = el.dataset.cameraLocation || '';
     var status = el.dataset.cameraStatus || 'ONLINE';
+    var pingHost = el.closest('[data-camera-ping]') || el;
+    var pingUrl = pingHost.dataset ? pingHost.dataset.cameraPing : null;
     if (status !== 'ONLINE') {
         var map = {
             DEGRADED: { bg: 'bg-yellow-900/60', text: 'text-yellow-300', label: 'Device Degraded' },
@@ -110,11 +146,11 @@ function initPlayer(el) {
         '</div>';
         el.dispatchEvent(new CustomEvent('playererror', {
             bubbles: true,
-            detail: { message: s.label, name: name, location: location }
+            detail: { message: s.label, cameraId: el.closest('[data-camera-id]')?.dataset?.cameraId || null, name: name, location: location }
         }));
         return;
     }
-    window.__players.push(new VideoPlayer(container, { url: url, type: type, name: name, location: location, status: status, muted: true, autoplay: true }));
+    window.__players.push(new VideoPlayer(container, { url: url, type: type, name: name, location: location, status: status, pingUrl: pingUrl, muted: true, autoplay: true }));
 }
 
 window.initPlayer = initPlayer;
@@ -128,15 +164,31 @@ document.addEventListener('playererror', function (e) {
     ['player-alerts', 'wl-player-alerts'].forEach(function (id) {
         var container = document.getElementById(id);
         if (!container) return;
-        var alertEl = document.createElement('div');
-        alertEl.className = 'flex items-center gap-3 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl';
-        alertEl.innerHTML = '<span class="w-3 h-3 bg-red-500 rounded-full animate-pulse shrink-0"></span>' +
-            '<p class="text-sm font-medium text-red-800 dark:text-red-200 flex-1">' + msg.replace(/</g, '&lt;') + '</p>' +
-            '<button class="ml-auto text-red-400 hover:text-red-600 text-lg leading-none">&times;</button>';
-        alertEl.querySelector('button').onclick = function () { alertEl.remove(); };
-        container.appendChild(alertEl);
+        var key = id + '::' + alertCameraKey(detail);
+        var alertEl = alertRegistry.get(key);
+        if (!alertEl || !document.body.contains(alertEl) || alertEl.parentElement !== container) {
+            alertEl = document.createElement('div');
+            alertEl.className = 'flex items-center gap-3 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl';
+            alertEl.innerHTML = '<span class="w-3 h-3 bg-red-500 rounded-full animate-pulse shrink-0"></span>' +
+                '<p class="text-sm font-medium text-red-800 dark:text-red-200 flex-1"></p>' +
+                '<button class="ml-auto text-red-400 hover:text-red-600 text-lg leading-none">&times;</button>';
+            alertEl.querySelector('button').onclick = function () {
+                alertRegistry.delete(key);
+                alertEl.remove();
+            };
+            container.appendChild(alertEl);
+            alertRegistry.set(key, alertEl);
+        }
+        alertEl.querySelector('p').textContent = msg;
     });
 });
 
+document.addEventListener('camera:recovered', function (e) { clearAlertsForDetail(e.detail || {}); });
+document.addEventListener('playerrecovered', function (e) { clearAlertsForDetail(e.detail || {}); });
+
 var playerEls = document.querySelectorAll('[data-video-player]');
 playerEls.forEach(function (el) { initPlayer(el); });
+
+if (window.CameraHealth && document.querySelector('[data-camera-ping]')) {
+    window.CameraHealth.startMonitor();
+}

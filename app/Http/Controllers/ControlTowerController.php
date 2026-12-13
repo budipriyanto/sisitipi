@@ -82,11 +82,7 @@ class ControlTowerController extends Controller
         $cameras = Camera::visibleTo($user)->get();
 
         $all = $cameras->map(function ($cam) {
-            $pingMs = match ($cam->status) {
-                'ONLINE' => rand(15, 80),
-                'DEGRADED' => rand(150, 400),
-                default => 0,
-            };
+            $cam->loadPing();
 
             return [
                 'id' => $cam->id,
@@ -95,8 +91,10 @@ class ControlTowerController extends Controller
                 'url' => $cam->url,
                 'status' => $cam->status,
                 'kecamatan' => $cam->kecamatan,
-                'ping_ms' => $pingMs,
-                'ping_ok' => $cam->status === 'ONLINE',
+                'ping_url' => $cam->ping_url,
+                'ping_ms' => $cam->ping_ms,
+                'ping_ok' => $cam->ping_ok,
+                'ping_checked_at' => $cam->ping_checked_at,
             ];
         })->sort(function ($a, $b) {
             $order = ['ONLINE' => 0, 'DEGRADED' => 1, 'OFFLINE' => 2];
@@ -233,11 +231,7 @@ class ControlTowerController extends Controller
             $bandwidthPercent = $total > 0 ? round((($onlineCount + $degradedCount) / $total) * 100) : 0;
 
             $cameraHealth = $cameras->map(function ($cam) {
-                $pingMs = match ($cam->status) {
-                    'ONLINE' => rand(15, 80),
-                    'DEGRADED' => rand(150, 400),
-                    default => 0,
-                };
+                $cam->loadPing();
 
                 return [
                     'id' => $cam->id,
@@ -246,8 +240,10 @@ class ControlTowerController extends Controller
                     'url' => $cam->url,
                     'status' => $cam->status,
                     'kecamatan' => $cam->kecamatan,
-                    'ping_ms' => $pingMs,
-                    'ping_ok' => $cam->status === 'ONLINE',
+                    'ping_url' => $cam->ping_url,
+                    'ping_ms' => $cam->ping_ms,
+                    'ping_ok' => $cam->ping_ok,
+                    'ping_checked_at' => $cam->ping_checked_at,
                 ];
             })->values()->toArray();
 

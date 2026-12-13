@@ -2,9 +2,9 @@
 
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\Auth\LoginController;
-use App\Http\Controllers\ChangePasswordController;
 use App\Http\Controllers\CameraViewController;
 use App\Http\Controllers\CaptchaController;
+use App\Http\Controllers\ChangePasswordController;
 use App\Http\Controllers\ControlTowerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DriverViewController;
@@ -13,11 +13,12 @@ use App\Http\Controllers\StreamProxyController;
 use App\Models\Camera;
 use App\Models\EmergencyLog;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     $cameras = Camera::whereIn('status', ['ONLINE', 'OFFLINE'])->get()->map(function ($c) {
-        unset($c->url);
+        $c->makeHidden('url');
 
         return $c;
     });
@@ -28,7 +29,7 @@ Route::get('/', function () {
 Route::get('/nvr', function () {
     $cameras = Camera::all()->map(function ($c) {
         if (! in_array($c->type, ['YOUTUBE', 'EMBED'])) {
-            unset($c->url);
+            $c->makeHidden('url');
         }
 
         return $c;
@@ -59,7 +60,7 @@ Route::get('/api/public/cameras', function (Request $request) {
 
     return $query->get()->map(function ($c) {
         if (! in_array($c->type, ['YOUTUBE', 'EMBED'])) {
-            unset($c->url);
+            $c->makeHidden('url');
         }
 
         return $c;
@@ -118,8 +119,9 @@ Route::middleware('auth')->prefix('dashboard')->group(function () {
         Route::delete('/users/{user}', [AdminUserController::class, 'destroy']);
 
         Route::get('/clear-stream-cache', function () {
-            \Illuminate\Support\Facades\Artisan::call('stream-cache:clear');
-            return redirect()->back()->with('success', 'Stream cache cleared: ' . \Illuminate\Support\Facades\Artisan::output());
+            Artisan::call('stream-cache:clear');
+
+            return redirect()->back()->with('success', 'Stream cache cleared: '.Artisan::output());
         });
     });
 });

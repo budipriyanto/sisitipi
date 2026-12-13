@@ -12,7 +12,7 @@ class CameraViewController extends Controller
         $user = auth()->user();
         $cameras = Camera::visibleTo($user)->orderBy('name')->paginate(4);
 
-        $cameras->each(fn ($cam) => $cam->status === 'DEGRADED' ? null : $cam->loadPing());
+        $cameras->each(fn ($cam) => $cam->loadPing());
 
         return view('dashboard.cameras', compact('cameras'));
     }

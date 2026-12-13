@@ -24,8 +24,8 @@ class CaptchaService
         };
 
         $token = bin2hex(random_bytes(16));
-        session()->put('captcha_' . $token, hash('sha256', (string)$answer));
-        session()->put('captcha_' . $token . '_expires', time() + 180);
+        session()->put('captcha_'.$token, hash('sha256', (string) $answer));
+        session()->put('captcha_'.$token.'_expires', time() + 180);
 
         return [
             'token' => $token,
@@ -36,11 +36,11 @@ class CaptchaService
 
     public function validate(string $token, string $answer): bool
     {
-        $key = 'captcha_' . $token;
+        $key = 'captcha_'.$token;
         $hash = session()->pull($key);
-        $expires = session()->pull($key . '_expires', 0);
+        $expires = session()->pull($key.'_expires', 0);
 
-        if (!$hash || time() > $expires) {
+        if (! $hash || time() > $expires) {
             return false;
         }
 

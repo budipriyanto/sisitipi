@@ -35,7 +35,8 @@ class DashboardController extends Controller
 
         $user = auth()->user();
         $cameras = Camera::visibleTo($user)->get()->map(function ($c) {
-            unset($c->url);
+            $c->makeHidden('url');
+
             return $c;
         });
 

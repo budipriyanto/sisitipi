@@ -30,7 +30,7 @@ window.editCamera = async function(id) {
         document.getElementById('editCameraId').value = cam.id;
         document.getElementById('editName').value = cam.name;
         document.getElementById('editType').value = cam.type;
-        document.getElementById('editUrl').value = cam.url;
+        document.getElementById('editUrl').value = cam.stream_source_url || cam.url;
         document.getElementById('editKecamatan').value = cam.kecamatan || '';
         document.getElementById('editLat').value = cam.lat || '';
         document.getElementById('editLng').value = cam.lng || '';
@@ -184,7 +184,7 @@ document.getElementById('camera-search').addEventListener('input', debounce(asyn
                     (cam.status === 'DEGRADED' ? 'text-yellow-600 dark:text-yellow-400' : 'text-red-600 dark:text-red-400');
                 var pingText = cam.ping_ok ? cam.ping_ms + 'ms' : (cam.ping_ms > 0 ? cam.ping_ms + 'ms' : 'N/A');
 
-                grid.innerHTML += '<div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden" data-camera-id="' + cam.id + '">' +
+                grid.innerHTML += '<div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden" data-camera-id="' + cam.id + '"' + (cam.ping_url ? ' data-camera-ping="' + cam.ping_url + '"' : '') + '>' +
                     '<div class="aspect-video bg-gray-900 relative overflow-hidden" data-video-player="' + cam.type + ':' + (cam.type === 'YOUTUBE' ? cam.url : '/api/proxy/stream/' + cam.id) + '" data-camera-name="' + cam.name.replace(/'/g, '&#39;') + '"' + (cam.kecamatan ? ' data-camera-location="Kec. ' + cam.kecamatan.replace(/'/g, '&#39;') + '"' : '') + ' data-camera-status="' + cam.status + '">' +
                     '<div class="w-full h-full"></div>' +
                     '<div class="absolute bottom-2 left-2 bg-black/60 text-white text-xs px-2 py-1 rounded">' + cam.name + '</div>' +
@@ -197,7 +197,7 @@ document.getElementById('camera-search').addEventListener('input', debounce(asyn
                     '<div class="flex items-center gap-2 text-xs mt-1">' +
                     '<span class="text-gray-500 dark:text-gray-400">' + cam.type + '</span>' +
                     '<span class="text-gray-300 dark:text-gray-600">|</span>' +
-                    '<span class="' + pingClass + ' font-medium">' + pingText + '</span>' +
+                    '<span data-ping-indicator class="' + pingClass + ' font-medium">' + pingText + '</span>' +
                     '</div>' +
                     (cam.kecamatan ? '<p class="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Kec. ' + cam.kecamatan + '</p>' : '') +
                     (cam.owned ? '<div class="mt-2 flex items-center gap-2">' +
@@ -208,6 +208,7 @@ document.getElementById('camera-search').addEventListener('input', debounce(asyn
             grid.querySelectorAll('[data-video-player]').forEach(function (el) {
                 if (window.initPlayer) window.initPlayer(el);
             });
+            if (window.CameraHealth) window.CameraHealth.checkAll(grid, true);
         }
         pagination.classList.add('hidden');
         searchInfo.classList.remove('hidden');

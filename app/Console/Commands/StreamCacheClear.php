@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Cache;
 
 class StreamCacheClear extends Command
 {
@@ -13,7 +12,9 @@ class StreamCacheClear extends Command
     protected $description = 'Hapus file .ts / .m3u8 expired di stream-cache';
 
     private const TS_TTL = 3600;
+
     private const M3U8_TTL = 2;
+
     private const CACHE_DIR = 'stream-cache';
 
     public function handle(): int
@@ -22,14 +23,17 @@ class StreamCacheClear extends Command
 
         if (! is_dir($root)) {
             $this->info('stream-cache kosong / tidak ada.');
+
             return self::SUCCESS;
         }
 
         $deleted = 0;
         $now = time();
 
-        foreach (glob($root . '/*/*') as $file) {
-            if (! is_file($file)) continue;
+        foreach (glob($root.'/*/*') as $file) {
+            if (! is_file($file)) {
+                continue;
+            }
 
             $ext = pathinfo($file, PATHINFO_EXTENSION);
             $age = $now - filemtime($file);
@@ -47,13 +51,14 @@ class StreamCacheClear extends Command
         }
 
         // Hapus folder kamera yang sudah kosong
-        foreach (glob($root . '/*', GLOB_ONLYDIR) as $dir) {
-            if (count(glob($dir . '/*')) === 0) {
+        foreach (glob($root.'/*', GLOB_ONLYDIR) as $dir) {
+            if (count(glob($dir.'/*')) === 0) {
                 rmdir($dir);
             }
         }
 
         $this->info("stream-cache: {$deleted} file expired dihapus.");
+
         return self::SUCCESS;
     }
 }

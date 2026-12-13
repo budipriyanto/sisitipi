@@ -118,15 +118,20 @@ document.addEventListener('DOMContentLoaded', function () {
             var cam = selectedCameras[i] || null;
 
             if (cam) {
+                cell.setAttribute('data-camera-id', cam.id);
+                if (cam.ping_url) cell.setAttribute('data-camera-ping', cam.ping_url);
+
                 var label = document.createElement('div');
                 label.className = 'absolute bottom-2 left-2 bg-black/60 text-white text-xs px-2 py-1 rounded z-10';
-                label.textContent = cam.name;
+                label.innerHTML = '<span>' + cam.name + '</span>' +
+                    (cam.ping_url ? ' <span data-ping-indicator class="font-mono text-emerald-300"></span>' : '');
                 cell.appendChild(label);
 
                 if (VP && cam.status === 'ONLINE') {
                     players.push(new VP(cell, {
                         url: '/api/proxy/stream/' + cam.id,
                         type: cam.type,
+                        pingUrl: cam.ping_url || null,
                         muted: true,
                         autoplay: true,
                     }));
@@ -137,6 +142,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 cell.innerHTML = '<div class="flex items-center justify-center h-full text-gray-500 text-xs">Empty</div>';
             }
         }
+
+        if (window.CameraHealth) window.CameraHealth.checkAll(grid, true);
     }
 
     sizeSelect.addEventListener('change', function() {

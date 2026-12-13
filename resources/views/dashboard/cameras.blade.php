@@ -21,9 +21,11 @@
 
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4" id="camera-grid">
     @forelse($cameras as $camera)
-    <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden" data-camera-id="{{ $camera->id }}">
+    <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden"
+        data-camera-id="{{ $camera->id }}"
+        @if($camera->ping_url) data-camera-ping="{{ $camera->ping_url }}" @endif>
         <div class="aspect-video bg-gray-900 relative overflow-hidden">
-            <x-video-player :url="$camera->type === 'YOUTUBE' ? $camera->url : '/api/proxy/stream/'.$camera->id" :type="$camera->type" :label="$camera->name" :name="$camera->name" :kecamatan="$camera->kecamatan" :status="$camera->status" />
+            <x-video-player :url="$camera->type === 'YOUTUBE' ? $camera->url : '/api/proxy/stream/'.$camera->id" :type="$camera->type" :label="$camera->name" :name="$camera->name" :kecamatan="$camera->kecamatan" :status="$camera->status" :ping-url="$camera->ping_url" />
         </div>
         <div class="p-3">
             <div class="flex items-center justify-between mb-1">
@@ -39,7 +41,7 @@
             <div class="flex items-center gap-2 text-xs">
                 <span class="text-gray-500 dark:text-gray-400">{{ $camera->type }}</span>
                 <span class="text-gray-300 dark:text-gray-600">|</span>
-                <span class="{{ $camera->ping_ok ? 'text-green-600 dark:text-green-400' : ($camera->status === 'DEGRADED' ? 'text-yellow-600 dark:text-yellow-400' : 'text-red-600 dark:text-red-400') }} font-medium">{{ $camera->ping_ok ? $camera->ping_ms . 'ms' : ($camera->ping_ms > 0 ? $camera->ping_ms . 'ms' : 'N/A') }}</span>
+                <span data-ping-indicator class="{{ $camera->ping_ok ? 'text-green-600 dark:text-green-400' : ($camera->ping_ms > 0 ? 'text-orange-600 dark:text-orange-400' : 'text-gray-500 dark:text-gray-400') }} font-medium">{{ $camera->ping_ok ? $camera->ping_ms . 'ms' : ($camera->ping_ms > 0 ? $camera->ping_ms . 'ms' : 'N/A') }}</span>
             </div>
             @if($camera->kecamatan)
             <p class="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Kec. {{ $camera->kecamatan }}</p>
@@ -94,6 +96,7 @@
                 <select name="type" id="editType" required
                     class="w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
                     <option value="HLS">HLS (.m3u8)</option>
+                    <option value="URL">URL (Vendor)</option>
                     <option value="YOUTUBE">YouTube</option>
                 </select>
             </div>
@@ -101,6 +104,7 @@
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Stream URL</label>
                 <input type="url" name="url" id="editUrl" required placeholder="https://example.com/stream.m3u8"
                     class="w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">HLS: tautan .m3u8 langsung. URL (Vendor): tempel link /livestream/iOS/...</p>
             </div>
             <div>
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Kecamatan</label>
@@ -153,6 +157,7 @@
                 <select name="type" required
                     class="w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
                     <option value="HLS">HLS (.m3u8)</option>
+                    <option value="URL">URL (Vendor)</option>
                     <option value="YOUTUBE">YouTube</option>
                 </select>
             </div>
@@ -160,6 +165,7 @@
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Stream URL</label>
                 <input type="url" name="url" required placeholder="https://example.com/stream.m3u8"
                     class="w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">HLS: tautan .m3u8 langsung. URL (Vendor): tempel link /livestream/iOS/...</p>
             </div>
             <div>
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Kecamatan</label>

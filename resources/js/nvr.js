@@ -87,6 +87,7 @@ document.addEventListener('DOMContentLoaded', function () {
             '<span class="text-[10px] text-gray-400">Loading...</span></div>';
 
         function appendOverlay(cell, cam) {
+            if (cell.querySelector('.nvr-badge')) return;
             var color = statusColors[cam.status] || '#9ca3af';
             var isLive = cam.status === 'ONLINE';
             var badge = document.createElement('div');
@@ -97,7 +98,8 @@ document.addEventListener('DOMContentLoaded', function () {
             cell.appendChild(badge);
             var info = document.createElement('div');
             info.className = 'nvr-info';
-            info.innerHTML = '<span>' + cam.name + '</span>';
+            info.innerHTML = '<span>' + cam.name + '</span>' +
+                (cam.ping_url ? '<span data-ping-indicator class="text-[9px] font-mono text-green-400 ml-1"></span>' : '');
             cell.appendChild(info);
         }
 
@@ -109,6 +111,8 @@ document.addEventListener('DOMContentLoaded', function () {
             var cam = selectedCameras[i] || null;
 
             if (cam) {
+                cell.setAttribute('data-camera-id', cam.id);
+                if (cam.ping_url) cell.setAttribute('data-camera-ping', cam.ping_url);
                 var isLive = cam.status === 'ONLINE';
 
                 if (isLive) {
@@ -144,6 +148,7 @@ document.addEventListener('DOMContentLoaded', function () {
             var vp = new VP(item.cell, {
                 url: playerUrl,
                 type: cam.type,
+                pingUrl: cam.ping_url || null,
                 muted: true,
                 autoplay: true,
                 onReady: function() {
@@ -153,6 +158,8 @@ document.addEventListener('DOMContentLoaded', function () {
             });
             players.push(vp);
         }
+
+        if (window.CameraHealth) window.CameraHealth.checkAll(grid, true);
 
         if (loadQueue.length > 0) {
             processQueue(0);
