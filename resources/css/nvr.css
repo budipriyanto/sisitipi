@@ -7,17 +7,37 @@ html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
 .nvr-cell video { width: 100%; height: 100%; object-fit: contain; }
 .nvr-cell { background-color: #1f2937; }
 
+.nvr-overlay-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    pointer-events: none;
+    z-index: 20;
+}
+
 .nvr-info {
-    position: absolute; bottom: 0; left: 0; right: 0;
+    position: absolute; 
+    bottom: 0; 
+    left: 0; 
+    right: 0;
     padding: 20px 6px 4px;
     background: linear-gradient(to top, rgba(0,0,0,.7), transparent);
-    pointer-events: none; text-align: center;
+    pointer-events: none; 
+    text-align: center;
 }
 .nvr-info span { display: inline; color: #fff; font-size: 10px; font-weight: 500; }
 
 .nvr-badge {
-    position: absolute; top: 4px; left: 50%;
-    transform: translateX(-50%); z-index: 10;
+    position: absolute; 
+    top: 4px; 
+    left: 50%;
+    transform: translateX(-50%); 
+    z-index: 30;
     pointer-events: none;
 }
 

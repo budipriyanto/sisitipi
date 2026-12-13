@@ -100,11 +100,21 @@ export class VideoPlayer {
         var info = this.name;
         if (this.location) info += ' — ' + this.location;
         var btn = retry ? '<button data-player-retry class="mt-2 text-[11px] px-2 py-1 rounded bg-white/10 hover:bg-white/20 text-white transition-colors">Retry</button>' : '';
+        
+        // Preserve overlay container
+        var overlayContainer = container.querySelector('.nvr-overlay-container');
+        
         container.innerHTML = '<div class="flex flex-col items-center justify-center h-full bg-gray-900 text-red-400 text-xs p-2 text-center">' +
             '<span class="font-semibold">' + msg + '</span>' +
             (info ? '<span class="mt-1 opacity-80">' + info + '</span>' : '') +
             btn +
         '</div>';
+        
+        // Restore overlay container
+        if (overlayContainer) {
+            container.appendChild(overlayContainer);
+        }
+        
         if (retry) {
             var self = this;
             var button = container.querySelector('[data-player-retry]');
@@ -163,7 +173,13 @@ export class VideoPlayer {
 
     render() {
         this.clearAutoRetry();
+        // Preserve overlay container before clearing
+        var overlayContainer = this.container.querySelector('.nvr-overlay-container');
         this.container.innerHTML = '';
+        // Restore overlay container
+        if (overlayContainer) {
+            this.container.appendChild(overlayContainer);
+        }
 
         switch (this.type) {
             case 'HLS':
